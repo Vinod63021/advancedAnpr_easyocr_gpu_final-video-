@@ -1,0 +1,22 @@
+# Virtual Environment
+venv/
+.venv/
+
+# Python
+__pycache__/
+*.pyc
+
+# Videos
+*.mp4
+*.webm
+
+# Models
+*.pt
+*.pth
+
+# Uploads
+uploads/
+
+# Windows
+desktop.ini
+Thumbs.db
