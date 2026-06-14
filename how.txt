@@ -1,0 +1,17 @@
+# Remove the old folder
+Remove-Item -Recurse -Force venv
+
+# Create a new one with the updated Python
+python -m venv venv
+
+# 1. Activate
+.\venv\Scripts\activate
+
+# 2. Upgrade pip to handle modern packages
+python -m pip install --upgrade pip
+
+# 3. Install the libraries
+pip install -r requirements.txt
+
+# 4. run
+python file.py

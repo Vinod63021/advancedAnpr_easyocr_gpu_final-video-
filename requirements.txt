@@ -1,11 +1,22 @@
 flask
 flask-socketio
 eventlet
+
+# AI / ML
+torch
+torchvision
+torchaudio
 ultralytics
 easyocr
+
+# Computer Vision
 opencv-python
-scikit-learn
-pandas
-openpyxl
-werkzeug
+
+# Data Processing
 numpy
+pandas
+scikit-learn
+openpyxl
+
+# Utilities
+werkzeug
