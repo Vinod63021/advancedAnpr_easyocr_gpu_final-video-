@@ -3,9 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <title>Enterprise ANPR Dashboard</title>
-
+    
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- DataTables CSS -->
     <link rel="stylesheet" type="text/css" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.css">
@@ -13,17 +12,16 @@
     <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
 </head>
 
-<body class="dark-mode">
+<body>
 
     <!-- Sidebar -->
     <div class="sidebar shadow">
-        <h2>ANPR Core</h2>
-        <a href="#" class="nav-link active" onclick="showTab('dashboard')"><i class="fas fa-home"></i> Dashboard</a>
-        <a href="#" class="nav-link" onclick="showTab('history')"><i class="fas fa-history"></i> Detection History</a>
-        <a href="/download_excel" class="nav-link"><i class="fas fa-file-excel"></i> Export Excel</a>
+        <h2>ANPR <span>Core</span></h2>
+        <a href="#" class="nav-link active" onclick="showTab('dashboard')"><i class="fas fa-satellite-dish"></i> Live Stream</a>
+        <a href="#" class="nav-link" onclick="showTab('history')"><i class="fas fa-database"></i> Detection Logs</a>
+        <a href="/download_excel" class="nav-link"><i class="fas fa-file-csv"></i> Export Data</a>
         <div style="flex-grow: 1;"></div>
-        <button class="btn btn-outline-secondary w-100 mb-3" onclick="toggleDarkMode()"><i class="fas fa-moon"></i> Theme</button>
-        <a href="/logout" class="nav-link logout-btn justify-content-center"><i class="fas fa-sign-out-alt"></i> Logout</a>
+        <a href="/logout" class="nav-link logout-btn"><i class="fas fa-power-off"></i> Terminate Session</a>
     </div>
 
     <!-- Main Content -->
@@ -31,29 +29,39 @@
         
         <!-- DASHBOARD TAB -->
         <div id="tab-dashboard" class="tab-content">
-            <div class="d-flex justify-content-between align-items-center mb-4">
-                <h3 class="fw-bold">Live Monitoring <span class="badge bg-success ms-2" style="font-size: 0.8rem;"><i class="fas fa-circle" style="font-size: 8px;"></i> Online</span></h3>
-                <span class="text-muted" id="sys-fps">FPS: 0.0</span>
-            </div>
-
             <div class="row">
-                <!-- Video Feed -->
+                <!-- Video Section -->
                 <div class="col-lg-8 mb-4">
-                    <div class="glass-card p-2">
+                    <!-- Control Panel for Upload -->
+                    <div class="glass-card control-panel mb-4">
+                        <div>
+                            <h4 class="fw-bold mb-1" style="color: var(--primary);">System Online</h4>
+                            <span class="text-muted" style="font-size: 0.9rem;">Select a source feed to initiate detection sequence.</span>
+                        </div>
+                        <form id="uploadForm" class="upload-form m-0">
+                            <input type="file" id="videoInput" name="video" accept="video/*" required>
+                            <button type="submit" class="btn-upload" id="uploadBtn">Execute Feed</button>
+                        </form>
+                    </div>
+
+                    <!-- Video Feed -->
+                    <div class="video-container">
+                        <div class="status-badge"><i class="fas fa-circle"></i> SIGNAL ACQUIRED</div>
+                        <div class="fps-badge" id="sys-fps">FPS: 0.0</div>
                         <img src="{{ url_for('video_feed') }}" class="video-feed" alt="Live Camera Feed">
                     </div>
                 </div>
 
                 <!-- Live Stream Analytics & Recent -->
                 <div class="col-lg-4 mb-4">
-                    <div class="glass-card mb-4" style="height: 250px;">
-                        <h5 class="fw-bold mb-3">State Distribution</h5>
+                    <div class="glass-card mb-4" style="height: 300px;">
+                        <h5 class="fw-bold mb-3" style="color: #fff; letter-spacing: 1px;">Traffic Distribution</h5>
                         <canvas id="analyticsChart"></canvas>
                     </div>
 
                     <div class="glass-card">
-                        <h5 class="fw-bold mb-3">Live Feed <small class="text-muted">(Last 5)</small></h5>
-                        <div id="live-records" class="d-flex flex-column gap-2">
+                        <h5 class="fw-bold mb-3" style="color: #fff; letter-spacing: 1px;">Live Activity</h5>
+                        <div id="live-records" class="records-container">
                             <!-- Populated via JS -->
                         </div>
                     </div>
@@ -63,16 +71,18 @@
 
         <!-- HISTORY TAB -->
         <div id="tab-history" class="tab-content" style="display: none;">
-            <h3 class="fw-bold mb-4">Detection History</h3>
-            <div class="glass-card">
-                <table id="historyTable" class="display w-100 table align-middle">
+            <h3 class="fw-bold mb-4" style="color: var(--primary);">Secure Detection Logs</h3>
+            <div class="glass-card p-4">
+                <table id="historyTable" class="display w-100 table align-middle table-hover" style="cursor: pointer;">
                     <thead>
                         <tr>
-                            <th>Image</th>
-                            <th>Timestamp</th>
-                            <th>Plate Number</th>
-                            <th>State</th>
-                            <th>Vehicle Type</th>
+                            <th>Snapshot</th>
+                            <th>License Plate</th>
+                            <th>Entry Time</th>
+                            <th>Exit Time</th>
+                            <th>Duration</th>
+                            <th>Region</th>
+                            <th>Class</th>
                             <th>Category</th>
                         </tr>
                     </thead>
@@ -83,6 +93,50 @@
             </div>
         </div>
 
+    </div>
+
+    <!-- Detailed View Modal -->
+    <div class="modal fade" id="detailModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content glass-card" style="border: 1px solid var(--primary);">
+                <div class="modal-header border-0 pb-0">
+                    <h4 class="modal-title fw-bold" style="color: var(--primary);"><i class="fas fa-search-plus"></i> Detection Intel</h4>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body pt-4">
+                    <div class="row text-center mb-4">
+                        <div class="col-md-7">
+                            <h6 class="text-muted mb-2">Primary Vehicle Capture</h6>
+                            <img id="modal-vehicle-img" src="" style="width:100%; border-radius: 8px; border: 1px solid rgba(255,255,255,0.1);">
+                        </div>
+                        <div class="col-md-5 d-flex flex-column justify-content-center align-items-center">
+                            <h6 class="text-muted mb-2">Isolated Plate Array</h6>
+                            <img id="modal-plate-img" src="" style="width:100%; max-width:200px; border-radius: 4px; border: 1px solid var(--primary); box-shadow: 0 0 15px var(--primary-dim);">
+                            <div class="mt-3">
+                                <span id="modal-plate-text" class="plate-badge fs-3"></span>
+                            </div>
+                        </div>
+                    </div>
+                    <hr style="border-color: rgba(255,255,255,0.1);">
+                    <div class="row text-center mt-3" style="color: #E2E8F0;">
+                        <div class="col-4">
+                            <i class="far fa-clock text-muted"></i><br>
+                            <strong>Entry:</strong> <span id="modal-entry"></span><br>
+                            <strong>Exit:</strong> <span id="modal-exit"></span>
+                        </div>
+                        <div class="col-4" style="border-left: 1px solid rgba(255,255,255,0.1); border-right: 1px solid rgba(255,255,255,0.1);">
+                            <i class="fas fa-map-marker-alt text-muted"></i><br>
+                            <strong>Region:</strong> <span id="modal-region"></span>
+                        </div>
+                        <div class="col-4">
+                            <i class="fas fa-car text-muted"></i><br>
+                            <strong>Type:</strong> <span id="modal-type"></span><br>
+                            <strong>Class:</strong> <span id="modal-cat"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
 
     <!-- Scripts -->
@@ -105,17 +159,7 @@
             }
         }
 
-        // Dark Mode
-        function toggleDarkMode() {
-            document.body.classList.toggle('dark-mode');
-            localStorage.setItem('darkMode', document.body.classList.contains('dark-mode'));
-        }
-        if (localStorage.getItem('darkMode') === 'false') {
-            document.body.classList.remove('dark-mode');
-        }
-
         // Live Feed Updates
-        let lastRecordCount = 0;
         function updateLive() {
             fetch('/api/status')
                 .then(r => r.json())
@@ -125,13 +169,18 @@
                     const container = document.getElementById('live-records');
                     container.innerHTML = '';
                     
-                    data.recent_records.slice(0, 5).forEach(r => {
+                    data.recent_records.slice(0, 15).forEach(r => {
                         container.innerHTML += `
-                            <div class="d-flex align-items-center p-2 border rounded ${document.body.classList.contains('dark-mode') ? 'border-secondary' : 'border-light'}">
-                                <img src="/${r.image_path}" class="rounded me-3" style="width: 80px; height: 30px; object-fit: cover; border: 1px solid #ccc;">
-                                <div>
-                                    <div class="fw-bold text-primary">${r.plate}</div>
-                                    <div style="font-size: 0.75rem;" class="text-muted">${r.timestamp.split(' ')[1]} | ${r.state}</div>
+                            <div class="record-item">
+                                <div style="display: flex; gap: 5px;">
+                                    <img src="/${r.image_path}" style="width: 70px; height: 40px; border-radius: 4px;">
+                                    <img src="/${r.plate_image_path}" style="width: 70px; height: 25px; margin-top: 15px; border-radius: 4px; border: 1px solid var(--primary);">
+                                </div>
+                                <div style="margin-left: 10px;">
+                                    <div class="plate-text">${r.plate}</div>
+                                    <div style="font-size: 0.75rem;" class="text-muted mt-1">
+                                        <i class="far fa-clock"></i> Entry: ${r.timestamp.split(' ')[1]}
+                                    </div>
                                 </div>
                             </div>
                         `;
@@ -142,35 +191,59 @@
 
         // Load History for DataTable
         let dataTable;
+        let historyData = [];
+
+        function showDetailModal(index) {
+            const r = historyData[index];
+            document.getElementById('modal-vehicle-img').src = '/' + r.image_path;
+            document.getElementById('modal-plate-img').src = '/' + r.plate_image_path;
+            document.getElementById('modal-plate-text').innerText = r.plate;
+            document.getElementById('modal-entry').innerText = r.entry_time;
+            document.getElementById('modal-exit').innerText = r.exit_time || 'Active';
+            document.getElementById('modal-region').innerText = r.state;
+            document.getElementById('modal-type').innerText = r.vehicle_type;
+            document.getElementById('modal-cat').innerText = r.category;
+            
+            new bootstrap.Modal(document.getElementById('detailModal')).show();
+        }
+
         function loadHistory() {
             fetch('/api/history')
                 .then(r => r.json())
                 .then(data => {
+                    historyData = data;
                     if(dataTable) { dataTable.destroy(); }
                     
                     const tbody = document.getElementById('history-tbody');
                     tbody.innerHTML = '';
                     
-                    data.forEach(r => {
+                    data.forEach((r, idx) => {
                         tbody.innerHTML += `
-                            <tr>
-                                <td><img src="/${r.image_path}" style="height:35px; border-radius:4px;"></td>
-                                <td>${r.timestamp}</td>
+                            <tr onclick="showDetailModal(${idx})">
+                                <td>
+                                    <div style="position: relative; display: inline-block;">
+                                        <img src="/${r.image_path}" style="height:45px; width:80px; object-fit:cover; border-radius:4px; border: 1px solid rgba(255,255,255,0.1);">
+                                        <img src="/${r.plate_image_path}" style="height:22px; width:70px; object-fit:contain; border-radius:2px; position: absolute; bottom: -5px; right: -15px; border: 1px solid var(--primary); background: #000; box-shadow: 0 2px 10px rgba(0,0,0,0.5);">
+                                    </div>
+                                </td>
                                 <td><span class="plate-badge">${r.plate}</span></td>
-                                <td>${r.state}</td>
-                                <td>${r.vehicle_type}</td>
-                                <td><span class="badge bg-secondary">${r.category}</span></td>
+                                <td style="color: #94A3B8; font-size: 0.9rem;">${r.entry_time}</td>
+                                <td style="color: #94A3B8; font-size: 0.9rem;">${r.exit_time}</td>
+                                <td><span style="color: var(--primary); font-weight: bold;">${r.duration}s</span></td>
+                                <td style="color: #E2E8F0;">${r.state}</td>
+                                <td style="color: #E2E8F0;">${r.vehicle_type}</td>
+                                <td><span class="badge" style="background: rgba(255,255,255,0.1); color: #E2E8F0;">${r.category}</span></td>
                             </tr>
                         `;
                     });
 
                     dataTable = $('#historyTable').DataTable({
-                        "order": [[ 1, "desc" ]],
+                        "order": [[ 2, "desc" ]],
                         "pageLength": 15,
                         "lengthMenu": [15, 50, 100],
                         "language": {
                             search: "_INPUT_",
-                            searchPlaceholder: "Search records..."
+                            searchPlaceholder: "Search logs..."
                         }
                     });
                 });
@@ -192,7 +265,7 @@
                             datasets: [{
                                 data: data.data,
                                 backgroundColor: [
-                                    '#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899'
+                                    '#00E5FF', '#3B82F6', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6'
                                 ],
                                 borderWidth: 0
                             }]
@@ -201,7 +274,10 @@
                             responsive: true,
                             maintainAspectRatio: false,
                             plugins: {
-                                legend: { position: 'right', labels: { color: document.body.classList.contains('dark-mode') ? '#cbd5e1' : '#334155' } }
+                                legend: { 
+                                    position: 'right', 
+                                    labels: { color: '#94A3B8', font: { family: 'Outfit', size: 12 } } 
+                                }
                             }
                         }
                     });
@@ -213,6 +289,37 @@
         setTimeout(loadAnalytics, 1000);
         setInterval(loadAnalytics, 10000); // Refresh chart every 10s
 
+        // Video Upload
+        document.getElementById('uploadForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const formData = new FormData();
+            formData.append('video', document.getElementById('videoInput').files[0]);
+            
+            const btn = document.getElementById('uploadBtn');
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Initiating...';
+            btn.disabled = true;
+
+            fetch('/upload_video', {
+                method: 'POST',
+                body: formData
+            })
+            .then(r => r.json())
+            .then(data => {
+                btn.innerHTML = 'Execute Feed';
+                btn.disabled = false;
+                if(data.success) {
+                    const feed = document.querySelector('.video-feed');
+                    feed.src = feed.src.split('?')[0] + '?t=' + new Date().getTime();
+                } else {
+                    alert('Error: ' + data.error);
+                }
+            })
+            .catch(err => {
+                btn.innerHTML = 'Execute Feed';
+                btn.disabled = false;
+                alert('Connection failure.');
+            });
+        });
     </script>
 </body>
 </html>
